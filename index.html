@@ -152,15 +152,14 @@ a { color:var(--accent); }
 <div class="wrap">
   <p class="eyebrow">lky-brain · training report</p>
   <h1>Teaching a model to reason like Lee Kuan Yew</h1>
-  <p class="sub">A QLoRA fine-tune of Qwen3-14B on five decades of his speeches,
-  interviews, and press conferences from the National Archives of Singapore. It
-  learns his argumentative habits, not just his facts.</p>
-  <p class="thesis">The point isn't the persona. It is a test of how far a
-  <strong>small, locally-runnable open-source model</strong> can be pushed with
-  cheap, lightweight training. Can a 14B model that runs on one consumer GPU take
-  on the reasoning <em>method</em> of a specific expert? Lee Kuan Yew is the case
-  study. The pipeline is a template for any well-documented expert, and it is all
-  open source.</p>
+  <p class="sub">A fine-tune of Qwen3-14B on decades of his speeches, interviews,
+  and press conferences from the National Archives of Singapore. The goal is to
+  copy how he reasons, not what he knew.</p>
+  <p class="thesis">The point isn't the persona. It is a test of small
+  open-source models. <strong>Can a 14B model that runs on one consumer GPU learn
+  how a specific expert reasons?</strong> The training is cheap and light. Lee
+  Kuan Yew is the test case. The same pipeline works for any expert with a good
+  public record. It is all open source.</p>
   <div class="progress-line">
     <span>1,668 / 1,668 steps</span>
     <span class="bar"><i></i></span>
@@ -172,8 +171,8 @@ a { color:var(--accent); }
     <div class="card chart-card">
       <canvas id="loss" width="1520" height="620"></canvas>
       <div class="chart-legend">
-        <span><i class="swatch raw"></i>per-step loss</span>
-        <span><i class="swatch ema"></i>smoothed trend (EMA)</span>
+        <span><i class="swatch raw"></i>loss per step</span>
+        <span><i class="swatch ema"></i>smoothed average</span>
       </div>
     </div>
   </section>
@@ -196,16 +195,15 @@ a { color:var(--accent); }
           <tbody><tr><td class='move'>Reframes the question</td><td class='num num'>29%</td><td class='num tuned lead'>38%</td><td class='num num'>29%</td></tr><tr><td class='move'>Reasons from first principles</td><td class='num num'>50%</td><td class='num tuned'>54%</td><td class='num num lead'>62%</td></tr><tr><td class='move'>Concrete historical analogy</td><td class='num num'>0%</td><td class='num tuned'>25%</td><td class='num num lead'>38%</td></tr><tr><td class='move'>Interests over sentiment</td><td class='num num'>75%</td><td class='num tuned lead'>88%</td><td class='num num'>79%</td></tr><tr><td class='move'>Bounds its uncertainty</td><td class='num num'>8%</td><td class='num tuned lead'>33%</td><td class='num num'>17%</td></tr><tr><td class='move'>Blunt and direct</td><td class='num num'>46%</td><td class='num tuned lead'>88%</td><td class='num num lead'>88%</td></tr><tr class="voice-row"><td class="move">Voice score (1–5)</td><td class='num num'>2.04</td><td class='num tuned'>2.88</td><td class='num num lead'>2.96</td></tr></tbody>
         </table>
         <p class="eval-note"><strong>Fine-tuning worked.</strong> Both adapters
-        lift the untuned base Qwen3-14B on nearly every move. The biggest gains
-        are concrete analogy (0 to 25&ndash;38%), bounded uncertainty (8 to
+        beat the untuned base model on nearly every move. The biggest jumps are
+        concrete analogy (0 to 25&ndash;38%), bounded uncertainty (8 to
         17&ndash;33%), and directness (46 to 88%). <strong>Epoch&nbsp;2 (★) is the
-        pick.</strong> Its voice score ties epoch&nbsp;3 within noise, but it holds
-        the subtler moves that overfitting erodes first. It keeps
-        <em>reframes the question</em> (38 vs 29%) and <em>bounds its
-        uncertainty</em> (33 vs 17%). Epoch&nbsp;3 fit the data harder and grew
-        more declarative, losing half that hedging. Judged by
-        <code>claude-opus-4-8</code> on 24 held-out questions none of the models
-        trained on.</p>
+        better one.</strong> Its voice score is level with epoch&nbsp;3, but it
+        keeps the subtler habits. It still reframes the question (38 vs 29%) and
+        still flags what it is unsure of (33 vs 17%). Epoch&nbsp;3 trained longer,
+        grew more sure of itself, and lost half of that caution. Judged by
+        <code>claude-opus-4-8</code> on 24 held-out questions that none of the
+        models trained on.</p>
   </section>
 
   <p class="disclaimer">Research and education project. The model's outputs are
