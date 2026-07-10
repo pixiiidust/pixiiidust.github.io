@@ -1,0 +1,301 @@
+<title>LKY LoRA — Training Report</title>
+<style>
+:root {
+  --bg:#f4f5f7; --surface:#ffffff; --ink:#16181d; --muted:#5b606b;
+  --faint:#868c98; --line:#dde0e6; --grid:#eaecf0;
+  --accent:#a8322a; --accent-soft:rgba(168,50,42,.10);
+  --good:#2f7d4f; --bad:#b4433a;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    --bg:#101216; --surface:#171a20; --ink:#e8eaed; --muted:#9298a4;
+    --faint:#6b717d; --line:#282c34; --grid:#20242b;
+    --accent:#e2574a; --accent-soft:rgba(226,87,74,.12);
+    --good:#4fbe7f; --bad:#e2574a;
+  }
+}
+:root[data-theme="light"] {
+  --bg:#f4f5f7; --surface:#ffffff; --ink:#16181d; --muted:#5b606b;
+  --faint:#868c98; --line:#dde0e6; --grid:#eaecf0;
+  --accent:#a8322a; --accent-soft:rgba(168,50,42,.10);
+  --good:#2f7d4f; --bad:#b4433a;
+}
+:root[data-theme="dark"] {
+  --bg:#101216; --surface:#171a20; --ink:#e8eaed; --muted:#9298a4;
+  --faint:#6b717d; --line:#282c34; --grid:#20242b;
+  --accent:#e2574a; --accent-soft:rgba(226,87,74,.12);
+  --good:#4fbe7f; --bad:#e2574a;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap { max-width:820px; margin:0 auto; padding:clamp(24px,5vw,64px) clamp(18px,4vw,40px); }
+.eyebrow {
+  font-family:var(--mono); font-size:12px; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--accent); margin:0 0 14px;
+}
+h1 {
+  font-family:var(--mono); font-weight:600; font-size:clamp(26px,4.5vw,38px);
+  line-height:1.15; margin:0 0 10px; letter-spacing:-.01em; text-wrap:balance;
+}
+.sub { color:var(--muted); margin:0 0 4px; max-width:60ch; }
+.progress-line {
+  font-family:var(--mono); font-size:13px; color:var(--faint);
+  margin-top:20px; display:flex; align-items:center; gap:12px;
+}
+.bar { flex:1; height:3px; background:var(--line); border-radius:2px; overflow:hidden; }
+.bar > i { display:block; height:100%; width:100%; background:var(--accent); }
+section { margin-top:clamp(36px,6vw,60px); }
+.section-head {
+  font-family:var(--mono); font-size:12px; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--faint); margin:0 0 18px;
+  padding-bottom:10px; border-bottom:1px solid var(--line);
+}
+.card {
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:10px; padding:20px;
+}
+.chart-card { padding:20px 20px 12px; }
+canvas { width:100%; height:auto; display:block; }
+.chart-legend {
+  display:flex; gap:20px; font-family:var(--mono); font-size:12px;
+  color:var(--muted); padding:12px 4px 4px; flex-wrap:wrap;
+}
+.chart-legend span { display:inline-flex; align-items:center; gap:7px; }
+.swatch { width:14px; height:2px; border-radius:2px; }
+.swatch.raw { background:var(--faint); }
+.swatch.ema { background:var(--accent); height:3px; }
+.metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+@media (max-width:600px) { .metrics { grid-template-columns:repeat(2,1fr); } }
+.metric {
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:10px; padding:16px 18px;
+}
+.metric-label {
+  font-family:var(--mono); font-size:11px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--faint); margin-bottom:8px;
+}
+.metric-value {
+  font-family:var(--mono); font-size:28px; font-weight:600;
+  font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+}
+.metric-value .unit { font-size:16px; color:var(--muted); margin-left:1px; }
+.metric-sub { font-size:12px; color:var(--muted); margin-top:6px; }
+.cfg {
+  display:grid; grid-template-columns:auto 1fr; gap:0;
+  font-size:14px; overflow:hidden; border-radius:10px;
+  border:1px solid var(--line);
+}
+.cfg-key, .cfg-val { padding:11px 18px; border-bottom:1px solid var(--line); }
+.cfg-key {
+  font-family:var(--mono); font-size:12px; color:var(--muted);
+  letter-spacing:.04em; white-space:nowrap; background:var(--surface);
+}
+.cfg-val { background:var(--surface); font-variant-numeric:tabular-nums; }
+.cfg > div:nth-last-child(-n+2) { border-bottom:none; }
+table.eval {
+  width:100%; border-collapse:collapse; font-size:14px;
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  overflow:hidden;
+}
+.eval th {
+  font-family:var(--mono); font-size:11px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--faint); text-align:right;
+  padding:13px 16px; border-bottom:1px solid var(--line); font-weight:500;
+}
+.eval th:first-child { text-align:left; }
+.eval td { padding:12px 16px; border-bottom:1px solid var(--grid); }
+.eval tr:last-child td { border-bottom:none; }
+.eval .move { color:var(--ink); }
+.eval .num {
+  text-align:right; font-family:var(--mono);
+  font-variant-numeric:tabular-nums; color:var(--muted);
+}
+.eval .num.tuned { color:var(--ink); font-weight:600; background:var(--accent-soft); }
+.eval th.rec { color:var(--accent); }
+.eval th.rec .star { margin-left:4px; }
+.eval .num.lead { color:var(--good); }
+.eval .num.tuned.lead { color:var(--accent); }
+.voice-row td { border-top:1px solid var(--line); font-weight:600; }
+.eval-note { font-size:13px; color:var(--muted); margin:16px 2px 0; max-width:62ch; }
+.eval-note code, .pending code {
+  font-family:var(--mono); font-size:.88em;
+  background:var(--accent-soft); color:var(--accent);
+  padding:1px 5px; border-radius:4px;
+}
+.pending { text-align:center; padding:16px 20px 22px; color:var(--muted); }
+.pending-mark { font-size:30px; color:var(--faint); margin-bottom:8px; }
+.pending p { max-width:56ch; margin:0 auto 10px; font-size:14px; }
+.pending-baseline { font-family:var(--mono); font-size:12.5px; color:var(--faint); }
+footer {
+  margin-top:48px; padding-top:20px; border-top:1px solid var(--line);
+  font-family:var(--mono); font-size:12px; color:var(--faint);
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+}
+a { color:var(--accent); }
+.disclaimer {
+  margin-top:44px; font-size:12px; line-height:1.6; color:var(--faint);
+  max-width:64ch; border-left:2px solid var(--line); padding-left:14px;
+}
+</style>
+
+<div class="wrap">
+  <p class="eyebrow">lky-brain · training report</p>
+  <h1>Teaching a model to reason like Lee Kuan Yew</h1>
+  <p class="sub">A QLoRA fine-tune of Qwen3-14B on five decades of his speeches,
+  interviews, and press conferences from the National Archives of Singapore —
+  fitted to reproduce his argumentative habits, not just his facts.</p>
+  <div class="progress-line">
+    <span>1,668 / 1,668 steps</span>
+    <span class="bar"><i></i></span>
+    <span>100%</span>
+  </div>
+
+  <section>
+    <h2 class="section-head">Training loss</h2>
+    <div class="card chart-card">
+      <canvas id="loss" width="1520" height="620"></canvas>
+      <div class="chart-legend">
+        <span><i class="swatch raw"></i>per-step loss</span>
+        <span><i class="swatch ema"></i>smoothed trend (EMA)</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-head">At a glance</h2>
+    <div class="metrics"><div class='metric'><div class='metric-label'>Progress</div><div class='metric-value'>100<span class='unit'>%</span></div><div class='metric-sub'>step 1,668 / 1,668</div></div><div class='metric'><div class='metric-label'>Latest loss</div><div class='metric-value'>1.247</div><div class='metric-sub'>epoch 3.00 of 3</div></div><div class='metric'><div class='metric-label'>Lowest loss</div><div class='metric-value'>1.116</div><div class='metric-sub'>training set</div></div><div class='metric'><div class='metric-label'>Status</div><div class='metric-value'>complete</div><div class='metric-sub'>unsloth · QLoRA</div></div></div>
+  </section>
+
+  <section>
+    <h2 class="section-head">Run configuration</h2>
+    <div class="cfg"><div class='cfg-key'>Base model</div><div class='cfg-val'>Qwen3-14B (non-thinking)</div><div class='cfg-key'>Method</div><div class='cfg-val'>QLoRA, 4-bit</div><div class='cfg-key'>LoRA rank / alpha</div><div class='cfg-val'>64 / 128</div><div class='cfg-key'>Corpus</div><div class='cfg-val'>4,441 samples / ~4.0M tokens</div><div class='cfg-key'>Composition</div><div class='cfg-val'>1,142 interview windows · 2,895 speech Q&A · 404 generic</div><div class='cfg-key'>Epochs</div><div class='cfg-val'>3</div><div class='cfg-key'>Batch (micro × accum)</div><div class='cfg-val'>1 × 8</div><div class='cfg-key'>LR / schedule</div><div class='cfg-val'>2e-4 · cosine</div><div class='cfg-key'>Hardware</div><div class='cfg-val'>RTX 5070 Ti (16GB) · WSL2</div></div>
+  </section>
+
+  <section>
+    <h2 class="section-head">Evaluation — does it reason like him?</h2>
+    
+        <table class="eval">
+          <thead><tr><th>Reasoning move</th><th class=''>Base Qwen3-14B</th><th class='rec'>Epoch 2<span class="star">★</span></th><th class=''>Epoch 3 (final)</th></tr></thead>
+          <tbody><tr><td class='move'>Reframes the question</td><td class='num num'>29%</td><td class='num tuned lead'>38%</td><td class='num num'>29%</td></tr><tr><td class='move'>Reasons from first principles</td><td class='num num'>50%</td><td class='num tuned'>54%</td><td class='num num lead'>62%</td></tr><tr><td class='move'>Concrete historical analogy</td><td class='num num'>0%</td><td class='num tuned'>25%</td><td class='num num lead'>38%</td></tr><tr><td class='move'>Interests over sentiment</td><td class='num num'>75%</td><td class='num tuned lead'>88%</td><td class='num num'>79%</td></tr><tr><td class='move'>Bounds its uncertainty</td><td class='num num'>8%</td><td class='num tuned lead'>33%</td><td class='num num'>17%</td></tr><tr><td class='move'>Blunt and direct</td><td class='num num'>46%</td><td class='num tuned lead'>88%</td><td class='num num lead'>88%</td></tr><tr class="voice-row"><td class="move">Voice score (1–5)</td><td class='num num'>2.04</td><td class='num tuned'>2.88</td><td class='num num lead'>2.96</td></tr></tbody>
+        </table>
+        <p class="eval-note"><strong>Fine-tuning worked.</strong> Both adapters lift
+        the untuned base Qwen3-14B on nearly every move — most dramatically
+        concrete analogy (0&nbsp;&rarr;&nbsp;25–38%), bounded uncertainty
+        (8&nbsp;&rarr;&nbsp;17–33%), and directness (46&nbsp;&rarr;&nbsp;88%).
+        <strong>Epoch&nbsp;2 (★) is the pick</strong>: its voice score ties
+        epoch&nbsp;3 within noise, but it holds onto the subtler reasoning moves
+        that overfitting erodes first — it keeps <em>reframes the question</em>
+        (38 vs 29%) and <em>bounds its uncertainty</em> (33 vs 17%), where the
+        harder-fitted epoch&nbsp;3 grew more assertively declarative and lost half
+        that hedging. Judged by <code>claude-opus-4-8</code> on 24 held-out
+        interview questions none of the models trained on.</p>
+  </section>
+
+  <p class="disclaimer">Research and education project. The model's outputs are
+  AI-generated imitations, trained on public transcripts from the National
+  Archives of Singapore — they are not statements by Lee Kuan Yew, and this work
+  is not affiliated with or endorsed by his estate or the Government of Singapore.</p>
+
+  <footer>
+    <span>github.com/pixiiidust/lky-brain</span>
+    <span>Qwen3-14B · QLoRA r64</span>
+  </footer>
+</div>
+
+<script>
+const DATA = {"losses": [[5, 2.821221923828125], [10, 2.7614725112915037], [15, 2.5919157028198243], [20, 2.5701671600341798], [25, 2.5425487518310548], [30, 2.570365333557129], [35, 2.5256032943725586], [40, 2.5378883361816404], [45, 2.5029132843017576], [50, 2.484882926940918], [55, 2.296586036682129], [60, 2.508672332763672], [65, 2.5312089920043945], [70, 2.374435043334961], [75, 2.3723016738891602], [80, 2.286207389831543], [85, 2.4590526580810548], [90, 2.43359260559082], [95, 2.473802185058594], [100, 2.5367149353027343], [105, 2.399626541137695], [110, 2.397841453552246], [115, 2.4466365814208983], [120, 2.445621681213379], [125, 2.4039943695068358], [130, 2.3730093002319337], [135, 2.4650236129760743], [140, 2.3402076721191407], [145, 2.3295785903930666], [150, 2.4278661727905275], [155, 2.4702423095703123], [160, 2.4354812622070314], [165, 2.4444515228271486], [170, 2.3429725646972654], [175, 2.4004796981811523], [180, 2.4907533645629885], [185, 2.463367462158203], [190, 2.387526512145996], [195, 2.3690828323364257], [200, 2.345469284057617], [205, 2.515303039550781], [210, 2.422787094116211], [215, 2.3215000152587892], [220, 2.458687400817871], [225, 2.347914695739746], [230, 2.4060701370239257], [235, 2.435505676269531], [240, 2.4479522705078125], [245, 2.4162601470947265], [250, 2.4240755081176757], [255, 2.386399269104004], [260, 2.411591720581055], [265, 2.385895538330078], [270, 2.34122314453125], [275, 2.3714155197143554], [280, 2.3708696365356445], [285, 2.244476318359375], [290, 2.3836219787597654], [295, 2.3127552032470704], [300, 2.372031593322754], [305, 2.3698871612548826], [310, 2.4003812789916994], [315, 2.404983139038086], [320, 2.3441648483276367], [325, 2.2534175872802735], [330, 2.3533878326416016], [335, 2.291849708557129], [340, 2.418712043762207], [345, 2.3806915283203125], [350, 2.315681266784668], [355, 2.4159320831298827], [360, 2.351301574707031], [365, 2.335557556152344], [370, 2.271006774902344], [375, 2.3461475372314453], [380, 2.2688676834106447], [385, 2.3310651779174805], [390, 2.353291702270508], [395, 2.2891706466674804], [400, 2.245269775390625], [405, 2.344705009460449], [410, 2.2453283309936523], [415, 2.3581592559814455], [420, 2.412811279296875], [425, 2.35642032623291], [430, 2.2297060012817385], [435, 2.3194557189941407], [440, 2.3763551712036133], [445, 2.2842437744140627], [450, 2.307935333251953], [455, 2.2751598358154297], [460, 2.2749217987060546], [465, 2.3028791427612303], [470, 2.1989736557006836], [475, 2.332438850402832], [480, 2.2908599853515623], [485, 2.313925361633301], [490, 2.314344787597656], [495, 2.317532539367676], [500, 2.3333965301513673], [505, 2.304313087463379], [510, 2.2825735092163084], [515, 2.3096359252929686], [520, 2.390816879272461], [525, 2.279387664794922], [530, 2.2204545974731444], [535, 2.3167530059814454], [540, 2.314093589782715], [545, 2.3400102615356446], [550, 2.3188404083251952], [555, 2.354743003845215], [560, 2.1255041122436524], [565, 1.887596321105957], [570, 2.1010004043579102], [575, 1.9925434112548828], [580, 2.067682456970215], [585, 2.0078880310058596], [590, 1.851832962036133], [595, 2.0228145599365233], [600, 2.0330026626586912], [605, 1.9489507675170898], [610, 2.0594844818115234], [615, 1.9659410476684571], [620, 1.9426309585571289], [625, 1.9488231658935546], [630, 1.9944087982177734], [635, 1.907278823852539], [640, 1.8825910568237305], [645, 1.9667686462402343], [650, 1.9616777420043945], [655, 1.9885358810424805], [660, 1.9918401718139649], [665, 1.857588768005371], [670, 1.9846872329711913], [675, 1.978530502319336], [680, 1.9544206619262696], [685, 1.9641660690307616], [690, 1.8861848831176757], [695, 2.0173479080200196], [700, 1.889164352416992], [705, 1.930182647705078], [710, 1.8917949676513672], [715, 1.9498184204101563], [720, 1.8690845489501953], [725, 1.9997739791870117], [730, 2.013574981689453], [735, 1.9535123825073242], [740, 1.8277009963989257], [745, 1.952006721496582], [750, 1.976436233520508], [755, 1.900312614440918], [760, 1.9868856430053712], [765, 1.783999252319336], [770, 2.000223922729492], [775, 1.8250640869140624], [780, 1.896826934814453], [785, 1.9267845153808594], [790, 1.9673967361450195], [795, 1.9516729354858398], [800, 1.977174949645996], [805, 1.9018819808959961], [810, 1.8317134857177735], [815, 1.9897100448608398], [820, 1.8439292907714844], [825, 1.8559703826904297], [830, 1.926930046081543], [835, 1.8869073867797852], [840, 1.9709457397460937], [845, 1.9437948226928712], [850, 1.9439716339111328], [855, 1.886958122253418], [860, 1.923787498474121], [865, 1.9006290435791016], [870, 1.8039756774902345], [875, 1.8480356216430665], [880, 1.8655864715576171], [885, 1.773712730407715], [890, 1.891209030151367], [895, 1.9631811141967774], [900, 1.952714729309082], [905, 1.977742576599121], [910, 1.8441980361938477], [915, 1.9255157470703126], [920, 1.8718189239501952], [925, 1.8611974716186523], [930, 1.8943445205688476], [935, 1.8748117446899415], [940, 1.9341299057006835], [945, 1.9033458709716797], [950, 1.9022825241088868], [955, 1.8783470153808595], [960, 1.867399024963379], [965, 1.7983779907226562], [970, 1.8565893173217773], [975, 1.966988754272461], [980, 1.8098602294921875], [985, 1.855902099609375], [990, 1.8101181030273437], [995, 1.808870506286621], [1000, 1.9016347885131837], [1005, 1.7950864791870118], [1010, 1.9804031372070312], [1015, 1.8585992813110352], [1020, 1.9134111404418945], [1025, 1.7604427337646484], [1030, 1.9019020080566407], [1035, 1.8547487258911133], [1040, 1.7327203750610352], [1045, 1.8421445846557618], [1050, 1.8132101058959962], [1055, 1.78846435546875], [1060, 1.9636228561401368], [1065, 1.8087942123413085], [1070, 1.8054718017578124], [1075, 1.8788379669189452], [1080, 1.8913166046142578], [1085, 1.9205835342407227], [1090, 1.884928321838379], [1095, 1.7725233078002929], [1100, 1.8435121536254884], [1105, 1.7416038513183594], [1110, 1.887514877319336], [1115, 1.6253402709960938], [1120, 1.30672607421875], [1125, 1.370914840698242], [1130, 1.3093954086303712], [1135, 1.411066436767578], [1140, 1.3524805068969727], [1145, 1.3521883010864257], [1150, 1.4166911125183106], [1155, 1.3801824569702148], [1160, 1.3185487747192384], [1165, 1.3447599411010742], [1170, 1.4998451232910157], [1175, 1.3251446723937987], [1180, 1.4541204452514649], [1185, 1.291538143157959], [1190, 1.4010069847106934], [1195, 1.3645711898803712], [1200, 1.3571831703186035], [1205, 1.3002955436706543], [1210, 1.430288314819336], [1215, 1.3148494720458985], [1220, 1.2675103187561034], [1225, 1.1786740303039551], [1230, 1.3635379791259765], [1235, 1.2798652648925781], [1240, 1.3437815666198731], [1245, 1.304781436920166], [1250, 1.3083985328674317], [1255, 1.3599257469177246], [1260, 1.382429599761963], [1265, 1.3023475646972655], [1270, 1.3251269340515137], [1275, 1.3363047599792481], [1280, 1.3901925086975098], [1285, 1.2488510131835937], [1290, 1.43753662109375], [1295, 1.1252682685852051], [1300, 1.2666522979736328], [1305, 1.3582995414733887], [1310, 1.2903170585632324], [1315, 1.3999868392944337], [1320, 1.4066364288330078], [1325, 1.3377052307128907], [1330, 1.2191051483154296], [1335, 1.36716890335083], [1340, 1.3080760955810546], [1345, 1.339029884338379], [1350, 1.1828599929809571], [1355, 1.293764305114746], [1360, 1.2385602951049806], [1365, 1.2102788925170898], [1370, 1.4457478523254395], [1375, 1.3383713722229005], [1380, 1.306534767150879], [1385, 1.4428027153015137], [1390, 1.3583173751831055], [1395, 1.3683465003967286], [1400, 1.2758233070373535], [1405, 1.3115447998046874], [1410, 1.3708535194396974], [1415, 1.2173985481262206], [1420, 1.2498345375061035], [1425, 1.2659400939941405], [1430, 1.2578967094421387], [1435, 1.3386703491210938], [1440, 1.2569950103759766], [1445, 1.3535332679748535], [1450, 1.2940187454223633], [1455, 1.436450481414795], [1460, 1.2851512908935547], [1465, 1.1966304779052734], [1470, 1.2945551872253418], [1475, 1.4774815559387207], [1480, 1.4413711547851562], [1485, 1.1774410247802733], [1490, 1.2334943771362306], [1495, 1.2355949401855468], [1500, 1.3056281089782715], [1505, 1.3599677085876465], [1510, 1.2830832481384278], [1515, 1.3137199401855468], [1520, 1.1155797958374023], [1525, 1.2868517875671386], [1530, 1.2760141372680665], [1535, 1.3272607803344727], [1540, 1.306359100341797], [1545, 1.343747043609619], [1550, 1.3232288360595703], [1555, 1.2864689826965332], [1560, 1.3340372085571288], [1565, 1.2195565223693847], [1570, 1.3914156913757325], [1575, 1.3007134437561034], [1580, 1.2719375610351562], [1585, 1.2848155975341797], [1590, 1.2070114135742187], [1595, 1.3603290557861327], [1600, 1.2016461372375489], [1605, 1.3011980056762695], [1610, 1.422032356262207], [1615, 1.274025821685791], [1620, 1.3970399856567384], [1625, 1.2853233337402343], [1630, 1.3862658500671388], [1635, 1.4029528617858886], [1640, 1.2753778457641602], [1645, 1.3122182846069337], [1650, 1.2626209259033203], [1655, 1.2768568992614746], [1660, 1.2674710273742675], [1665, 1.2472705841064453]], "step": 1668, "maxSteps": 1668, "minLoss": 1.1155797958374023, "latestLoss": 1.2472705841064453};
+
+function css(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function draw() {
+  const cv = document.getElementById('loss');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const dpr = 1;
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l: 92, r: 28, t: 26, b: 56 };
+  const plotW = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
+
+  const pts = DATA.losses;
+  if (!pts.length) return;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const xMax = DATA.maxSteps;
+  let yMin = Math.min(...ys), yMax = Math.max(...ys);
+  const yPad = (yMax - yMin) * 0.15 || 0.1;
+  yMin -= yPad; yMax += yPad;
+
+  const X = s => pad.l + (s / xMax) * plotW;
+  const Y = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * plotH;
+
+  const ink = css('--ink'), muted = css('--muted'), faint = css('--faint');
+  const grid = css('--grid'), accent = css('--accent'), line = css('--line');
+
+  ctx.font = "22px ui-monospace, Menlo, Consolas, monospace";
+  ctx.textBaseline = "middle";
+
+  // horizontal grid + y labels
+  const yTicks = 5;
+  ctx.strokeStyle = grid; ctx.fillStyle = faint; ctx.lineWidth = 1;
+  ctx.textAlign = "right";
+  for (let i = 0; i <= yTicks; i++) {
+    const v = yMin + (i / yTicks) * (yMax - yMin);
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(v.toFixed(2), pad.l - 14, y);
+  }
+  // vertical grid at epoch boundaries (1668/3 = 556)
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let e = 0; e <= 3; e++) {
+    const s = (xMax / 3) * e, x = X(s);
+    ctx.strokeStyle = grid; ctx.beginPath();
+    ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + plotH); ctx.stroke();
+    ctx.fillStyle = faint;
+    ctx.fillText(e === 0 ? "0" : "epoch " + e, x, pad.t + plotH + 14);
+  }
+
+  // raw loss polyline
+  ctx.strokeStyle = faint; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  pts.forEach((p, i) => { const x = X(p[0]), y = Y(p[1]);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke(); ctx.globalAlpha = 1;
+
+  // raw points
+  ctx.fillStyle = faint; ctx.globalAlpha = 0.5;
+  pts.forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 2.4, 0, 7); ctx.fill(); });
+  ctx.globalAlpha = 1;
+
+  // EMA trend
+  const ema = []; let m = ys[0]; const a = 0.2;
+  ys.forEach(v => { m = a * v + (1 - a) * m; ema.push(m); });
+  ctx.strokeStyle = accent; ctx.lineWidth = 3.5;
+  ctx.lineJoin = "round"; ctx.beginPath();
+  pts.forEach((p, i) => { const x = X(p[0]), y = Y(ema[i]);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke();
+
+  // emphasized current endpoint
+  const lx = X(xs[xs.length - 1]), ly = Y(ema[ema.length - 1]);
+  ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(lx, ly, 6, 0, 7); ctx.fill();
+  ctx.strokeStyle = css('--surface'); ctx.lineWidth = 2.5; ctx.stroke();
+
+  // axis titles
+  ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.fillText("training step", pad.l + plotW / 2, H - 24);
+  ctx.save(); ctx.translate(24, pad.t + plotH / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textBaseline = "bottom"; ctx.fillText("cross-entropy loss", 0, 0); ctx.restore();
+}
+
+draw();
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+new MutationObserver(draw).observe(document.documentElement,
+  { attributes: true, attributeFilter: ['data-theme'] });
+</script>
