@@ -44,6 +44,11 @@ h1 {
   line-height:1.15; margin:0 0 10px; letter-spacing:-.01em; text-wrap:balance;
 }
 .sub { color:var(--muted); margin:0 0 4px; max-width:60ch; }
+.thesis {
+  color:var(--muted); margin:16px 0 4px; max-width:62ch; font-size:14px;
+  border-left:2px solid var(--accent); padding-left:16px;
+}
+.thesis strong { color:var(--ink); }
 .progress-line {
   font-family:var(--mono); font-size:13px; color:var(--faint);
   margin-top:20px; display:flex; align-items:center; gap:12px;
@@ -150,6 +155,12 @@ a { color:var(--accent); }
   <p class="sub">A QLoRA fine-tune of Qwen3-14B on five decades of his speeches,
   interviews, and press conferences from the National Archives of Singapore —
   fitted to reproduce his argumentative habits, not just his facts.</p>
+  <p class="thesis">The point isn't the persona. It's a test of how far a
+  <strong>small, locally-runnable open-source model</strong> can be pushed with
+  cheap, lightweight adaptation — giving a 14B model that runs on one consumer
+  GPU the reasoning <em>method</em> of a specific domain expert. Lee Kuan Yew is
+  the case study; the pipeline is a reproducible template for any well-documented
+  expert. All open source.</p>
   <div class="progress-line">
     <span>1,668 / 1,668 steps</span>
     <span class="bar"><i></i></span>
